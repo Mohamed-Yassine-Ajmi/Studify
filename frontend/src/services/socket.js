@@ -14,22 +14,22 @@ let isInitialised = false
 
 // Store references — set lazily to avoid circular imports
 let scoreStore = null
-let chatStore  = null
-let authStore  = null
+let chatStore = null
+let authStore = null
 
 // ---------------------------------------------------------------------------
 // Connection config
 // ---------------------------------------------------------------------------
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000'
+const SOCKET_URL = import.meta.env.VITE_API_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000'
 
 const SOCKET_OPTIONS = {
-  autoConnect:       false,   // We connect manually after auth
-  reconnection:      true,
+  autoConnect: false,   // We connect manually after auth
+  reconnection: true,
   reconnectionDelay: 1000,
   reconnectionDelayMax: 5000,
   reconnectionAttempts: 10,
-  timeout:           20000,
-  transports:        ['websocket', 'polling'],
+  timeout: 20000,
+  transports: ['websocket', 'polling'],
 }
 
 // ---------------------------------------------------------------------------
@@ -81,8 +81,8 @@ export function disconnectSocket() {
 // ---------------------------------------------------------------------------
 export function injectStores({ score, chat, auth }) {
   scoreStore = score
-  chatStore  = chat
-  authStore  = auth
+  chatStore = chat
+  authStore = auth
 }
 
 // ---------------------------------------------------------------------------
@@ -225,7 +225,7 @@ export function wireEventHandlers() {
     console.error('[Socket] All reconnection attempts failed.')
     toast.error('Connection to SocraticAI lost. Please refresh the page.', {
       duration: 0, // Persist until dismissed
-      id:       'socket-failed',
+      id: 'socket-failed',
     })
   })
 
@@ -249,9 +249,9 @@ export function wireEventHandlers() {
   socket.on('score:update', (scoreReport) => {
     if (import.meta.env.DEV) {
       console.debug('[Socket] score:update received', {
-        score_reel:          scoreReport.score_reel,
+        score_reel: scoreReport.score_reel,
         autonomie_cognitive: scoreReport.autonomie_cognitive,
-        assistance_level:    scoreReport.assistance_level,
+        assistance_level: scoreReport.assistance_level,
       })
     }
 
@@ -268,13 +268,13 @@ export function wireEventHandlers() {
         if (isUpgrade) {
           toast.success(`📈 Assistance upgraded: ${info.label}`, {
             duration: 4000,
-            id:       'assistance-change',
+            id: 'assistance-change',
           })
         } else {
           toast(`📉 Assistance downgraded: ${info.label}`, {
-            icon:     info.icon,
+            icon: info.icon,
             duration: 5000,
-            id:       'assistance-change',
+            id: 'assistance-change',
             style: {
               borderColor: info.color + '40',
             },
@@ -305,14 +305,14 @@ export function wireEventHandlers() {
     if (trapReveal.caught) {
       toast.success('🎯 You caught an AI trap! +20 to Error Detection', {
         duration: 5000,
-        id:       `trap-caught-${trapReveal.trapId}`,
+        id: `trap-caught-${trapReveal.trapId}`,
       })
     } else {
       toast(`⚠️ You missed a planted error. Check your critical reading!`, {
-        icon:     '⚠️',
+        icon: '⚠️',
         duration: 6000,
-        id:       `trap-missed-${trapReveal.trapId}`,
-        style:    { borderColor: 'rgba(239,68,68,0.4)' },
+        id: `trap-missed-${trapReveal.trapId}`,
+        style: { borderColor: 'rgba(239,68,68,0.4)' },
       })
     }
   })
@@ -326,10 +326,10 @@ export function wireEventHandlers() {
     chatStore?.getState?.()?.onSocketBlindModeTrigger({ concept })
 
     toast(`🏆 Concept mastered: "${concept}" — Entering Blind Mode!`, {
-      icon:     '🙈',
+      icon: '🙈',
       duration: 5000,
-      id:       `blind-mode-${concept}`,
-      style:    { borderColor: 'rgba(99,102,241,0.4)' },
+      id: `blind-mode-${concept}`,
+      style: { borderColor: 'rgba(99,102,241,0.4)' },
     })
   })
 
@@ -357,10 +357,10 @@ export function wireEventHandlers() {
     }
 
     toast(message, {
-      icon:     '⚡',
+      icon: '⚡',
       duration: 4000,
-      id:       `behavior-warning-${type}`,
-      style:    { borderColor: 'rgba(245,158,11,0.4)' },
+      id: `behavior-warning-${type}`,
+      style: { borderColor: 'rgba(245,158,11,0.4)' },
     })
   })
 
@@ -406,10 +406,10 @@ export function wireEventHandlers() {
 // Assistance level info for toast messages
 // ---------------------------------------------------------------------------
 const ASSISTANCE_TOAST_INFO = {
-  3: { label: 'Full Assistance',      icon: '🟢', color: '#10b981' },
-  2: { label: 'Pseudocode Only',      icon: '🟡', color: '#f59e0b' },
-  1: { label: 'Documentation Guide',  icon: '🟠', color: '#f97316' },
-  0: { label: 'Socratic Mode',        icon: '🔴', color: '#ef4444' },
+  3: { label: 'Full Assistance', icon: '🟢', color: '#10b981' },
+  2: { label: 'Pseudocode Only', icon: '🟡', color: '#f59e0b' },
+  1: { label: 'Documentation Guide', icon: '🟠', color: '#f97316' },
+  0: { label: 'Socratic Mode', icon: '🔴', color: '#ef4444' },
 }
 
 // ---------------------------------------------------------------------------
@@ -431,10 +431,10 @@ export function isConnected() {
 // ---------------------------------------------------------------------------
 export function getSocketDiagnostics() {
   return {
-    connected:      socket?.connected    ?? false,
-    id:             socket?.id           ?? null,
-    transport:      socket?.io?.engine?.transport?.name ?? null,
-    url:            SOCKET_URL,
+    connected: socket?.connected ?? false,
+    id: socket?.id ?? null,
+    transport: socket?.io?.engine?.transport?.name ?? null,
+    url: SOCKET_URL,
     isInitialised,
   }
 }

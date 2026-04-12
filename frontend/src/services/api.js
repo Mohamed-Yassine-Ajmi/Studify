@@ -9,8 +9,8 @@ import axios from 'axios'
 // Base instance
 // ---------------------------------------------------------------------------
 const api = axios.create({
-  baseURL: '/api',          // Proxied to http://localhost:5000/api by Vite
-  timeout: 30_000,          // 30 s — AI responses can take a few seconds
+  baseURL: (import.meta.env.VITE_API_URL || '') + '/api',
+  timeout: 30_000,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
