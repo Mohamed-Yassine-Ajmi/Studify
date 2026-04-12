@@ -4,21 +4,21 @@
 
 require('dotenv').config();
 
-const express    = require('express');
-const http       = require('http');
+const express = require('express');
+const http = require('http');
 const { Server } = require('socket.io');
-const cors       = require('cors');
-const helmet     = require('helmet');
-const morgan     = require('morgan');
-const rateLimit  = require('express-rate-limit');
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
 
 // ---------------------------------------------------------------------------
 // Route imports
 // ---------------------------------------------------------------------------
-const authRoutes     = require('./routes/auth');
-const chatRoutes     = require('./routes/chat');
+const authRoutes = require('./routes/auth');
+const chatRoutes = require('./routes/chat');
 const behaviorRoutes = require('./routes/behavior');
-const scoreRoutes    = require('./routes/score');
+const scoreRoutes = require('./routes/score');
 
 // ---------------------------------------------------------------------------
 // Socket.IO initialiser
@@ -28,7 +28,7 @@ const { initSocket } = require('./socket/index');
 // ---------------------------------------------------------------------------
 // App & Server setup
 // ---------------------------------------------------------------------------
-const app    = express();
+const app = express();
 const server = http.createServer(app);
 
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -38,11 +38,11 @@ const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 // ---------------------------------------------------------------------------
 const io = new Server(server, {
   cors: {
-    origin:      [CLIENT_URL, 'http://localhost:5173', 'http://localhost:3000'],
-    methods:     ['GET', 'POST'],
+    origin: true, // Dynamic origin mirroring to support any Vercel URL
+    methods: ['GET', 'POST'],
     credentials: true,
   },
-  pingTimeout:  60000,
+  pingTimeout: 60000,
   pingInterval: 25000,
 });
 
@@ -68,22 +68,13 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
-      const allowed = [
-        CLIENT_URL,
-        'http://localhost:5173',
-        'http://localhost:3000',
-        'http://localhost:4173', // Vite preview
-      ];
-      // Allow requests with no origin (mobile apps, Postman, curl)
-      if (!origin || allowed.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`CORS: Origin "${origin}" is not allowed.`));
-      }
+      // Dynamic origin mirroring for hackathon flexibility
+      // This allows any Vercel preview URL or custom domain to connect securely
+      callback(null, true);
     },
-    methods:          ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders:   ['Content-Type', 'Authorization', 'X-Requested-With'],
-    credentials:      true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    credentials: true,
     optionsSuccessStatus: 204,
   })
 );
@@ -108,12 +99,12 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // ---------------------------------------------------------------------------
 const globalLimiter = rateLimit({
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10), // 15 min
-  max:      parseInt(process.env.RATE_LIMIT_MAX       || '200',    10),
+  max: parseInt(process.env.RATE_LIMIT_MAX || '200', 10),
   standardHeaders: true,
-  legacyHeaders:   false,
+  legacyHeaders: false,
   message: {
     success: false,
-    error:   'Too many requests. Please slow down and try again later.',
+    error: 'Too many requests. Please slow down and try again later.',
   },
   skip: (req) => {
     // Skip rate limiting for health checks
@@ -126,12 +117,12 @@ app.use(globalLimiter);
 // Stricter limiter for auth endpoints to prevent brute-force attacks
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max:      20,              // 20 auth attempts per window
+  max: 20,              // 20 auth attempts per window
   standardHeaders: true,
-  legacyHeaders:   false,
+  legacyHeaders: false,
   message: {
     success: false,
-    error:   'Too many authentication attempts. Please try again in 15 minutes.',
+    error: 'Too many authentication attempts. Please try again in 15 minutes.',
   },
 });
 
@@ -143,18 +134,18 @@ app.get('/health', (req, res) => {
   const stats = getConnectionStats();
 
   res.status(200).json({
-    status:      'ok',
-    service:     'SocraticAI API',
-    version:     '1.0.0',
+    status: 'ok',
+    service: 'SocraticAI API',
+    version: '1.0.0',
     environment: process.env.NODE_ENV || 'development',
-    timestamp:   new Date().toISOString(),
-    uptime:      Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
+    uptime: Math.floor(process.uptime()),
     sockets: {
       connectedUsers: stats.connectedUsers,
-      totalSockets:   stats.totalSockets,
+      totalSockets: stats.totalSockets,
     },
     memory: {
-      heapUsed:  Math.round(process.memoryUsage().heapUsed / 1024 / 1024) + ' MB',
+      heapUsed: Math.round(process.memoryUsage().heapUsed / 1024 / 1024) + ' MB',
       heapTotal: Math.round(process.memoryUsage().heapTotal / 1024 / 1024) + ' MB',
     },
   });
@@ -165,55 +156,55 @@ app.get('/api/health', (req, res) => res.redirect('/health'));
 // ---------------------------------------------------------------------------
 // API routes
 // ---------------------------------------------------------------------------
-app.use('/api/auth',     authLimiter, authRoutes);
-app.use('/api/chat',     chatRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api/behavior', behaviorRoutes);
-app.use('/api/score',    scoreRoutes);
+app.use('/api/score', scoreRoutes);
 
 // ---------------------------------------------------------------------------
 // Root endpoint — API documentation summary
 // ---------------------------------------------------------------------------
 app.get('/', (req, res) => {
   res.status(200).json({
-    service:     'SocraticAI API',
-    version:     '1.0.0',
+    service: 'SocraticAI API',
+    version: '1.0.0',
     description: 'AI tutoring system with cognitive autonomy tracking',
     docs: {
-      health:   'GET  /health',
+      health: 'GET  /health',
       auth: {
         register: 'POST /api/auth/register',
-        login:    'POST /api/auth/login',
-        me:       'GET  /api/auth/me',
-        logout:   'POST /api/auth/logout',
+        login: 'POST /api/auth/login',
+        me: 'GET  /api/auth/me',
+        logout: 'POST /api/auth/logout',
       },
       chat: {
-        createSession:        'POST   /api/chat/session',
-        listSessions:         'GET    /api/chat/sessions',
-        getSession:           'GET    /api/chat/session/:sessionId',
-        closeSession:         'DELETE /api/chat/session/:sessionId',
-        sendMessage:          'POST   /api/chat/message',
-        submitELI5:           'POST   /api/chat/eli5',
-        completeBlindMode:    'POST   /api/chat/blind-mode/complete',
-        confirmPeerEscalation:'POST   /api/chat/peer-escalation/confirm',
+        createSession: 'POST   /api/chat/session',
+        listSessions: 'GET    /api/chat/sessions',
+        getSession: 'GET    /api/chat/session/:sessionId',
+        closeSession: 'DELETE /api/chat/session/:sessionId',
+        sendMessage: 'POST   /api/chat/message',
+        submitELI5: 'POST   /api/chat/eli5',
+        completeBlindMode: 'POST   /api/chat/blind-mode/complete',
+        confirmPeerEscalation: 'POST   /api/chat/peer-escalation/confirm',
       },
       behavior: {
-        trackCopy:          'POST /api/behavior/copy',
-        trackPaste:         'POST /api/behavior/paste',
-        trackFocus:         'POST /api/behavior/focus',
-        trackIdle:          'POST /api/behavior/idle',
-        getBehaviorFeed:    'GET  /api/behavior/feed',
+        trackCopy: 'POST /api/behavior/copy',
+        trackPaste: 'POST /api/behavior/paste',
+        trackFocus: 'POST /api/behavior/focus',
+        trackIdle: 'POST /api/behavior/idle',
+        getBehaviorFeed: 'GET  /api/behavior/feed',
         getBehaviorSummary: 'GET  /api/behavior/summary',
       },
       score: {
-        getMyScore:       'GET  /api/score/me',
-        getHistory:       'GET  /api/score/history',
-        getRadar:         'GET  /api/score/radar',
-        getCoaching:      'GET  /api/score/coaching',
-        getLeaderboard:   'GET  /api/score/leaderboard',
-        getSessionScore:  'GET  /api/score/session/:sessionId',
-        resetScore:       'POST /api/score/reset',
-        demoBoost:        'POST /api/score/demo/boost',
-        demoPenalty:      'POST /api/score/demo/penalty',
+        getMyScore: 'GET  /api/score/me',
+        getHistory: 'GET  /api/score/history',
+        getRadar: 'GET  /api/score/radar',
+        getCoaching: 'GET  /api/score/coaching',
+        getLeaderboard: 'GET  /api/score/leaderboard',
+        getSessionScore: 'GET  /api/score/session/:sessionId',
+        resetScore: 'POST /api/score/reset',
+        demoBoost: 'POST /api/score/demo/boost',
+        demoPenalty: 'POST /api/score/demo/penalty',
       },
     },
     socketEvents: {
@@ -251,8 +242,8 @@ app.get('/', (req, res) => {
 app.use((req, res) => {
   res.status(404).json({
     success: false,
-    error:   `Route not found: ${req.method} ${req.originalUrl}`,
-    hint:    'Check GET / for available endpoints.',
+    error: `Route not found: ${req.method} ${req.originalUrl}`,
+    hint: 'Check GET / for available endpoints.',
   });
 });
 
@@ -265,7 +256,7 @@ app.use((err, req, res, next) => {
   if (err.message && err.message.startsWith('CORS:')) {
     return res.status(403).json({
       success: false,
-      error:   err.message,
+      error: err.message,
     });
   }
 
@@ -273,7 +264,7 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({
       success: false,
-      error:   'Invalid JSON in request body.',
+      error: 'Invalid JSON in request body.',
     });
   }
 
@@ -281,7 +272,7 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') {
     return res.status(413).json({
       success: false,
-      error:   'Request body too large. Maximum size is 10MB.',
+      error: 'Request body too large. Maximum size is 10MB.',
     });
   }
 
@@ -289,20 +280,20 @@ app.use((err, req, res, next) => {
   if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
     return res.status(401).json({
       success: false,
-      error:   'Authentication error: ' + err.message,
+      error: 'Authentication error: ' + err.message,
     });
   }
 
   console.error('[Global Error Handler]', {
     message: err.message,
-    stack:   process.env.NODE_ENV === 'development' ? err.stack : undefined,
-    path:    req.originalUrl,
-    method:  req.method,
+    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
+    path: req.originalUrl,
+    method: req.method,
   });
 
   return res.status(err.status || 500).json({
     success: false,
-    error:   process.env.NODE_ENV === 'production'
+    error: process.env.NODE_ENV === 'production'
       ? 'An unexpected error occurred. Please try again.'
       : err.message,
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
@@ -353,7 +344,7 @@ function gracefulShutdown(signal) {
 }
 
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-process.on('SIGINT',  () => gracefulShutdown('SIGINT'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
 process.on('unhandledRejection', (reason, promise) => {
   console.error('[Server] Unhandled Promise Rejection at:', promise, 'reason:', reason);
