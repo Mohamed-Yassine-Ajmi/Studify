@@ -5,7 +5,7 @@
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import api from '../services/api'
+import api, { extractErrorMessage } from '../services/api'
 
 // ---------------------------------------------------------------------------
 // Store definition
@@ -14,11 +14,11 @@ const useAuthStore = create(
   persist(
     (set, get) => ({
       // ── State ──────────────────────────────────────────────────────────────
-      user:          null,      // { id, name, email, createdAt, currentSessionId }
-      token:         null,      // JWT string
-      score:         null,      // initial score snapshot from login/register
-      isLoading:     false,
-      error:         null,
+      user: null,      // { id, name, email, createdAt, currentSessionId }
+      token: null,      // JWT string
+      score: null,      // initial score snapshot from login/register
+      isLoading: false,
+      error: null,
       isInitialised: false,     // true once we've checked the stored token
 
       // ── Actions ────────────────────────────────────────────────────────────
@@ -40,14 +40,14 @@ const useAuthStore = create(
             user,
             token,
             score,
-            isLoading:     false,
-            error:         null,
+            isLoading: false,
+            error: null,
             isInitialised: true,
           })
 
           return { success: true, user }
         } catch (err) {
-          const message = err.response?.data?.error || 'Registration failed. Please try again.'
+          const message = extractErrorMessage(err, 'Registration failed. Please try again.')
           set({ isLoading: false, error: message })
           return { success: false, error: message }
         }
@@ -69,14 +69,14 @@ const useAuthStore = create(
             user,
             token,
             score,
-            isLoading:     false,
-            error:         null,
+            isLoading: false,
+            error: null,
             isInitialised: true,
           })
 
           return { success: true, user }
         } catch (err) {
-          const message = err.response?.data?.error || 'Login failed. Please check your credentials.'
+          const message = extractErrorMessage(err, 'Login failed. Please check your credentials.')
           set({ isLoading: false, error: message })
           return { success: false, error: message }
         }
@@ -96,10 +96,10 @@ const useAuthStore = create(
         delete api.defaults.headers.common['Authorization']
 
         set({
-          user:          null,
-          token:         null,
-          score:         null,
-          error:         null,
+          user: null,
+          token: null,
+          score: null,
+          error: null,
           isInitialised: true,
         })
       },
@@ -126,20 +126,20 @@ const useAuthStore = create(
           set({
             user,
             score,
-            isLoading:     false,
-            error:         null,
+            isLoading: false,
+            error: null,
             isInitialised: true,
           })
         } catch (err) {
           // Token is invalid or expired — clear everything
-          console.warn('[AuthStore] Token validation failed:', err.response?.data?.error)
+          console.warn('[AuthStore] Token validation failed:', extractErrorMessage(err))
           delete api.defaults.headers.common['Authorization']
           set({
-            user:          null,
-            token:         null,
-            score:         null,
-            isLoading:     false,
-            error:         null,
+            user: null,
+            token: null,
+            score: null,
+            isLoading: false,
+            error: null,
             isInitialised: true,
           })
         }
@@ -212,13 +212,13 @@ const useAuthStore = create(
 
     // ── Persistence config ─────────────────────────────────────────────────
     {
-      name:    'socratic-auth',                      // localStorage key
+      name: 'socratic-auth',                      // localStorage key
       storage: createJSONStorage(() => localStorage),
 
       // Only persist these fields — never persist loading/error state
       partialize: (state) => ({
         token: state.token,
-        user:  state.user,
+        user: state.user,
         score: state.score,
       }),
 

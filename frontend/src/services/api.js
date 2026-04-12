@@ -13,7 +13,7 @@ const api = axios.create({
   timeout: 30_000,          // 30 s — AI responses can take a few seconds
   headers: {
     'Content-Type': 'application/json',
-    'Accept':       'application/json',
+    'Accept': 'application/json',
   },
   withCredentials: false,   // We use JWT in Authorization header, not cookies
 })
@@ -63,10 +63,13 @@ api.interceptors.response.use(
   },
 
   (error) => {
-    const status  = error.response?.status
-    const url     = error.config?.url ?? '(unknown)'
-    const method  = (error.config?.method ?? 'GET').toUpperCase()
-    const message = error.response?.data?.error ?? error.message
+    const status = error.response?.status
+    const url = error.config?.url ?? '(unknown)'
+    const method = (error.config?.method ?? 'GET').toUpperCase()
+    let message = error.response?.data?.error ?? error.message
+    if (typeof message === 'object') {
+      message = message.message || JSON.stringify(message)
+    }
 
     // ── 401 — Token expired or invalid ──────────────────────────────────────
     if (status === 401) {
@@ -156,7 +159,11 @@ export function isNetworkError(error) {
  */
 export function extractErrorMessage(error, fallback = 'An unexpected error occurred.') {
   if (axios.isAxiosError(error)) {
-    return error.response?.data?.error ?? error.message ?? fallback
+    let msg = error.response?.data?.error ?? error.message ?? fallback
+    if (typeof msg === 'object') {
+      return msg.message || JSON.stringify(msg)
+    }
+    return msg
   }
   if (error instanceof Error) return error.message
   return fallback
