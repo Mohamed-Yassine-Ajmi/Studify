@@ -517,6 +517,13 @@ This is a hackathon project — pull requests welcome! The key areas for improve
 
 ---
 
+## 👥 Team
+
+- Mohamed Yassine Ajmi – [@Mohamed-Yassine-Ajmi](https://github.com/Mohamed-Yassine-Ajmi)
+- Seif El Islam El Anes – [@Seif675](https://github.com/Seif675)
+
+---
+
 ## 📄 License
 
 MIT — use, fork, and build on this freely.
